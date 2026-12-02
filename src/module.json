@@ -1,21 +1,10 @@
 {
-    "id": "foundry-redirect",
-    "name": "foundry-redirect",
-    "title": "Foundry Redirect: Better invitation links",
-    "description": "A module to create static invitation links which look like a regular URL, and don't need to be resent every time your IP address changes",
-    "author": "JarrettSpiker",
-    "version": "2.0.4",
-    "minimumCoreVersion": "0.7.9",
-    "compatibleCoreVersion" : "11",
-    "compatibility": {
-      "minimum": "0.7.9",
-      "verified": "11"
-    },
-    "scripts": [
-      "scripts/module.js"
-    ],
-    "type": "module",
-    "url": "https://github.com/JarrettSpiker/FoundryRedirectModule",
-    "manifest": "https://github.com/JarrettSpiker/FoundryRedirectModule/releases/latest/download/module.json",
-    "download": "https://github.com/JarrettSpiker/FoundryRedirectModule/releases/download/latest/module.zip"
+  "id": "foundry-redirect",
+  "title": "Foundry Redirect: Better invitation links",
+  "description": "Creates static invitation links which do not change when your IP address changes.",
+  "authors": [{"name": "JarrettSpiker"}],
+  "version": "2.1.0",
+  "compatibility": {"minimum": "13"},
+  "scripts": ["scripts/module.js"],
+  "url": "https://github.com/necron-ninety-nine/FoundryRedirectModule"
 }

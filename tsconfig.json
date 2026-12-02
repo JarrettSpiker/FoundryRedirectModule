@@ -6,6 +6,7 @@
       "types": ["@league-of-foundry-developers/foundry-vtt-types", "node"],
       "allowUmdGlobalAccess": true,
       "sourceMap" : true,
+      "skipLibCheck": true,
       "strictNullChecks": true
     },
     "exclude": [

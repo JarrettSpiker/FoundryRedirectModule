@@ -1,113 +1,54 @@
 import { displayCustomizationDialogue } from "./customization";
-import { getOrCreateFoundryId, getUser, isGm } from "./foundryUtils";
-import { debugLog, displayErrorMessageToUser, displayInfoMessageToUser } from "./logging";
-import { checkCustomAddress, customizeRedirectAddress, getRedirectAddress, postFoundryInfo } from "./server";
+import { getOrCreateFoundryId, isGm } from "./foundryUtils";
+import { debugLog, displayErrorMessageToUser } from "./logging";
+import { getRedirectAddress, postFoundryInfo } from "./server";
 
-async function refreshIpData() : Promise<void> {
-    debugLog("Foundry Redirect: Refreshing foundry link data");
-    let invitationLinks = new InvitationLinks()
-    let invitationData = await invitationLinks.getData();
-    debugLog(invitationData);
-    let localAddress = invitationData.local;
-    let externalAddress = invitationData.remote;
+declare const foundry: any;
 
-    if(!localAddress){
-        displayErrorMessageToUser("Foundry Redirect: Failed to determine local IP address from Foundry")
-        return;
+async function refreshIpData(): Promise<void> {
+    try {
+        // This is the same address data used by v13's InvitationLinks._prepareContext.
+        const addresses = (game as any).data.addresses;
+        if (!addresses?.local || !addresses?.remote) {
+            displayErrorMessageToUser("Could not determine Foundry's local and external addresses.");
+            return;
+        }
+        await postFoundryInfo(await getOrCreateFoundryId(), addresses.remote, addresses.local);
+    } catch (error) {
+        console.error("Foundry Redirect: Could not refresh addresses", error);
+    } finally {
+        // Retry even if Foundry or the redirect service is temporarily unavailable.
+        setTimeout(refreshIpData, 60 * 60 * 1000);
     }
-    if(!externalAddress) {
-        displayErrorMessageToUser("Foundry Redirect: Failed to determine external IP address from Foundry")
-        return;
-    }
-
-    // check if there is a stored foundry id. If not, generate one
-    let foundryId = getOrCreateFoundryId();
-
-    // submit the foundry info to AWS
-    const p = postFoundryInfo(foundryId, externalAddress, localAddress);
-
-    setTimeout(refreshIpData, 1000 * 60 * 60)
-    return p;
 }
 
-Hooks.on("ready", function() {
-    if(!isGm()){
-        console.log("Foundry Redirect: Current user is not the GM. Not setting up foundry redirects");
-        return;
-    }
-    // post server IP to the redirect server
-    refreshIpData()
+Hooks.on("ready", async () => {
+    if (isGm()) await refreshIpData();
 });
 
-Hooks.on("renderInvitationLinks", (links:InvitationLinks, html:JQuery) => {
-    return getRedirectAddress().then(async address =>{
-        debugLog("Inserting redirect address into invitation links")
-        if(!address){
-            return;
-        }
-        const invitationPosition = links.position;
-        invitationPosition.height = 235;
-        links.setPosition(invitationPosition)
-
-        // find then window content
-        const windowContent = html.get(0);
-        if(!windowContent){
-            debugLog("Could not get base window content")
-            console.error("Foundry redirect: Invitation links page does not match expected layout")
-            return;
-        }
-
-        // When the window is opened from closed, the content of the Jquery argument
-        // is the whole window
-        // If the window was reloaded, the JQuery is the Form
-        let formHtml: HTMLFormElement | undefined;
-        if(windowContent.classList.contains("window-app") && windowContent instanceof HTMLDivElement){
-            let queriedForm = windowContent.querySelector("form");
-            if(queriedForm){
-                formHtml = queriedForm;
-            }
-        } else if(windowContent instanceof HTMLFormElement){
-            formHtml = windowContent;
-        }
-        if(!formHtml || formHtml.childElementCount < 3){
-            debugLog("Could not locate input form in invitation window")
-            debugLog(formHtml)
-            debugLog(windowContent.lastElementChild)
-            console.error("Foundry redirect: Invitation links page does not match expected layout")
-            return;
-        }
-
-        const initialNotes = formHtml.children.item(0);
-        if(!initialNotes || !(initialNotes instanceof HTMLParagraphElement)) {
-            debugLog("Initial form element was not the expected paragraph")
-            debugLog(initialNotes)
-            return;
-        }
-
-        const divToInsert = document.createElement("div")
-        const foundryDivId = "foundry-redirect-data"
-        divToInsert.id = foundryDivId
-        let htmlToInsert =  await renderTemplate("modules/foundry-redirect/templates/invitationInsertion.html", {
-            ...address,
-            isGm : isGm(),
+// In v13 the render hook receives an HTMLElement, not a jQuery object.
+Hooks.on("renderInvitationLinks", async (links: any, html: HTMLElement) => {
+    const address = await getRedirectAddress();
+    if (!address || !html.isConnected) return;
+    const content = html.querySelector<HTMLElement>(".window-content") || html;
+    content.querySelector("#foundry-redirect-data")?.remove();
+    const section = document.createElement("div");
+    section.id = "foundry-redirect-data";
+    section.innerHTML = await foundry.applications.handlebars.renderTemplate(
+        "modules/foundry-redirect/templates/invitationInsertion.html", {...address, isGm: isGm()}
+    );
+    if (!html.isConnected) return;
+    content.prepend(section);
+    section.querySelectorAll<HTMLInputElement>("input.invite-link").forEach(input => {
+        input.addEventListener("click", () => {
+            input.select();
+            (game as any).clipboard.copyPlainText(input.value);
+            ui.notifications?.info("INVITATIONS.Copied", {localize: true} as any);
         });
-        divToInsert.innerHTML = htmlToInsert;
-
-        formHtml.prepend(divToInsert)
-        formHtml.prepend(initialNotes)
-
-        let customizeRedirectLink = formHtml.querySelector("#customize-redirect-link")
-        if(customizeRedirectLink && customizeRedirectLink instanceof HTMLAnchorElement){
-            customizeRedirectLink.onclick = () => {
-                displayCustomizationDialogue(() => {
-                    links.render()
-                })
-            }
-        } else {
-            debugLog("Could not locate customize redirect link in invitations window")
-        }
-
-        // we need to re-activate the listeners to ensure that the copy functionality works on our new links
-        links.activateListeners(html.find(divToInsert));
     });
+    section.querySelector<HTMLAnchorElement>("#customize-redirect-link")?.addEventListener("click", event => {
+        event.preventDefault();
+        displayCustomizationDialogue(() => links.render());
+    });
+    debugLog("Foundry Redirect: Added invitation links");
 });

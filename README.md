@@ -3,6 +3,10 @@
 ![GitHub Releases](https://img.shields.io/github/downloads/JarrettSpiker/FoundryRedirectModule/total)
 ![Forge Installs](https://img.shields.io/badge/dynamic/json?label=Forge%20Installs&query=package.installs&suffix=%25&url=https%3A%2F%2Fforge-vtt.com%2Fapi%2Fbazaar%2Fpackage%2Ffoundry-redirect&colorB=4aa94a)
 
+# Foundry VTT 13 migration build
+
+This build targets Foundry VTT 13; live-world verification is still required. The original third-party foundryredirect.com service receives your local and external addresses. Extract the ZIP into Data/modules/foundry-redirect. Existing redirect IDs are preserved.
+
 # Description
 Foundry VTT module for converting the dynamic IP addresses Foundry VTT shows as invitation links to static URLs you can distribute to your players.
 

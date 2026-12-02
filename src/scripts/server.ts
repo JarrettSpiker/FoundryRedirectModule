@@ -31,6 +31,7 @@ export async function postFoundryInfo(foundryId : string, externalAddress:string
     return fetch(`${SERVER_BASE_URL}?${FOUNDRY_ID_URL_PARAM}=${foundryId}&${EXTERNAL_ADDRESS_URL_PARAM}=${externalAddress}&${INTERNAL_ADDRESS_URL_PARAM}=${localAddress}`, {
         method: "POST"
     }).then(res=>{
+        if (!res.ok) throw new Error(`Redirect service returned HTTP ${res.status}`);
         debugLog("Foundry redirect: Successfully updated server address on server")
     }).catch(err=>{
         displayErrorMessageToUser("Failed to post server address to redirect server")
@@ -39,8 +40,9 @@ export async function postFoundryInfo(foundryId : string, externalAddress:string
 }
 
 export async function getRedirectAddress() : Promise<RedirectAddresses|undefined> { 
-    const foundryId = getOrCreateFoundryId();
+    const foundryId = await getOrCreateFoundryId();
     return fetch(`${SERVER_BASE_URL}?${FOUNDRY_ID_URL_PARAM}=${foundryId}`).then(async res =>{
+        if (!res.ok) throw new Error(`Redirect service returned HTTP ${res.status}`);
         let responseText  = await res.text();
         debugLog("Fetch redirect address response: " + responseText);
         let redirect : RedirectAddresses = {
@@ -57,7 +59,7 @@ export async function getRedirectAddress() : Promise<RedirectAddresses|undefined
 
 export async function checkCustomAddress(address:string): Promise<CustomAddressStatus> {
 
-    const isAlphanumeric = address.match(/[0-9A-Za-z_\-]+/)
+    const isAlphanumeric = address.match(/^[0-9A-Za-z_\-]+$/)
     if(!isAlphanumeric){
         return {
             isAvailable :false,
@@ -82,7 +84,7 @@ export async function checkCustomAddress(address:string): Promise<CustomAddressS
 }
 
 export async function customizeRedirectAddress(newAddress: string) : Promise<CustomizeAddressResponse> {
-    const foundryId = getOrCreateFoundryId();
+    const foundryId = await getOrCreateFoundryId();
     try {
         let response = await fetch(`${CUSTOMIZE_SERVER_URL}?${FOUNDRY_ID_URL_PARAM}=${foundryId}&${PUBLIC_ID_URL_PARAM}=${newAddress}`,{
             method : "POST"

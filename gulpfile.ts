@@ -25,13 +25,9 @@ gulp.task('compile', () => {
     .pipe(gulp.dest('dist/'))
 })
 
-gulp.task('copy', async () => {
-    gulp.src('README.md').pipe(gulp.dest("dist/"))
-    gulp.src("src/module.json").pipe(gulp.dest('dist/'))
-    gulp.src("src/lang/**").pipe(gulp.dest('dist/lang/'))
-    gulp.src("src/templates/**").pipe(gulp.dest('dist/templates/'))
-    gulp.src("src/styles/**").pipe(gulp.dest('dist/styles/'))
-    gulp.src("src/assets/**").pipe(gulp.dest('dist/assets/'))
+gulp.task('copy', () => {
+    return gulp.src(['src/module.json', 'src/templates/**'], {base: 'src', allowEmpty: true})
+      .pipe(gulp.dest('dist/'));
 })
 
 gulp.task('build', gulp.parallel('runWebpack', 'copy'));

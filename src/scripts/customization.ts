@@ -1,8 +1,10 @@
 import { debugLog, displayErrorMessageToUser, displayInfoMessageToUser } from "./logging";
 import { checkCustomAddress, CustomAddressStatus, customizeRedirectAddress, DEFAULT_SERVER_BASE_URL, getRedirectAddress } from "./server";
 
+declare const foundry: any;
+
 export async function displayCustomizationDialogue(callback : ()=>void) {
-    let content = await renderTemplate("modules/foundry-redirect/templates/customizationDialogue.html", {})
+    let content = await foundry.applications.handlebars.renderTemplate("modules/foundry-redirect/templates/customizationDialogue.html", {})
     let dialogue = new Dialog({
         title: "Foundry Redirect Customization",
         buttons: {},
